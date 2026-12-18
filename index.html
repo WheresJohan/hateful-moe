@@ -107,26 +107,19 @@
   }
 
   .pop { transform-box: fill-box; transform-origin: center; }
-  .deco-1, .deco-3 { animation: deco-h 870ms ease-out, bob-deco 1.9s ease-in-out -0.27s infinite alternate; }
-  .deco-2 { animation: deco-l 870ms ease-out, bob-deco 2.2s ease-in-out -2.83s infinite alternate; }
-  @keyframes deco-h { 0% { opacity: 0; } 7.816% { opacity: 1; } 100% { opacity: 1; } }
-  @keyframes deco-l { 0%, 48.276% { opacity: 0; } 56.0919% { opacity: 1; } 100% { opacity: 1; } }
-  @keyframes bob { from { translate: 0 9px; } to { translate: 0 -9px; } }
-  @keyframes bob-deco { from { translate: 0 calc(var(--f) * 0.045); } to { translate: 0 calc(var(--f) * -0.045); } }
-  @keyframes pop0 { 0% { opacity: 0; transform: scale(0.6); } 7.816% { opacity: 1; } 31.034% { opacity: 1; transform: scale(1.08); } 51.724%, 100% { opacity: 1; transform: scale(1); } }
-  .pop-0 { animation: pop0 870ms ease-out, bob 1.9s ease-in-out -0.27s infinite alternate; }
-  @keyframes pop1 { 0%, 8.046% { opacity: 0; transform: scale(0.6); } 15.862% { opacity: 1; } 39.08% { opacity: 1; transform: scale(1.08); } 59.77%, 100% { opacity: 1; transform: scale(1); } }
-  .pop-1 { animation: pop1 870ms ease-out, bob 2.3s ease-in-out -2.3s infinite alternate; }
-  @keyframes pop2 { 0%, 16.092% { opacity: 0; transform: scale(0.6); } 23.908% { opacity: 1; } 47.126% { opacity: 1; transform: scale(1.08); } 67.816%, 100% { opacity: 1; transform: scale(1); } }
-  .pop-2 { animation: pop2 870ms ease-out, bob 2s ease-in-out -3.14s infinite alternate; }
-  @keyframes pop3 { 0%, 24.138% { opacity: 0; transform: scale(0.6); } 31.954% { opacity: 1; } 55.172% { opacity: 1; transform: scale(1.08); } 75.862%, 100% { opacity: 1; transform: scale(1); } }
-  .pop-3 { animation: pop3 870ms ease-out, bob 2.5s ease-in-out -1.07s infinite alternate; }
-  @keyframes pop4 { 0%, 32.184% { opacity: 0; transform: scale(0.6); } 40% { opacity: 1; } 63.218% { opacity: 1; transform: scale(1.08); } 83.908%, 100% { opacity: 1; transform: scale(1); } }
-  .pop-4 { animation: pop4 870ms ease-out, bob 2.1s ease-in-out -3.9s infinite alternate; }
-  @keyframes pop5 { 0%, 40.23% { opacity: 0; transform: scale(0.6); } 48.0459% { opacity: 1; } 71.264% { opacity: 1; transform: scale(1.08); } 91.954%, 100% { opacity: 1; transform: scale(1); } }
-  .pop-5 { animation: pop5 870ms ease-out, bob 2.4s ease-in-out -1.71s infinite alternate; }
-  @keyframes pop6 { 0%, 48.276% { opacity: 0; transform: scale(0.6); } 56.0919% { opacity: 1; } 79.31% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
-  .pop-6 { animation: pop6 870ms ease-out, bob 2.2s ease-in-out -2.83s infinite alternate; }
+  .deco-1, .deco-3 { animation: fade 68ms ease-out backwards, bob-deco 2.2s cubic-bezier(0.3642, 0, 0.6358, 1) 870ms infinite alternate; }
+  .deco-2 { animation: fade 68ms ease-out 420ms backwards, bob-deco 2.2s cubic-bezier(0.3642, 0, 0.6358, 1) 2070ms infinite alternate; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { 0% { scale: 0.6; } 60% { scale: 1.08; } 100% { scale: 1; } }
+  @keyframes bob { from { translate: 0 0; } to { translate: 0 -18px; } }
+  @keyframes bob-deco { from { translate: 0 0; } to { translate: 0 calc(var(--f) * -0.09); } }
+  .pop-0 { animation: fade 68ms ease-out backwards, pop 450ms ease-out backwards, bob 2.2s cubic-bezier(0.3642, 0, 0.6358, 1) 870ms infinite alternate; }
+  .pop-1 { animation: fade 68ms ease-out 70ms backwards, pop 450ms ease-out 70ms backwards, bob 2.2s cubic-bezier(0.3642, 0, 0.6358, 1) 1070ms infinite alternate; }
+  .pop-2 { animation: fade 68ms ease-out 140ms backwards, pop 450ms ease-out 140ms backwards, bob 2.2s cubic-bezier(0.3642, 0, 0.6358, 1) 1270ms infinite alternate; }
+  .pop-3 { animation: fade 68ms ease-out 210ms backwards, pop 450ms ease-out 210ms backwards, bob 2.2s cubic-bezier(0.3642, 0, 0.6358, 1) 1470ms infinite alternate; }
+  .pop-4 { animation: fade 68ms ease-out 280ms backwards, pop 450ms ease-out 280ms backwards, bob 2.2s cubic-bezier(0.3642, 0, 0.6358, 1) 1670ms infinite alternate; }
+  .pop-5 { animation: fade 68ms ease-out 350ms backwards, pop 450ms ease-out 350ms backwards, bob 2.2s cubic-bezier(0.3642, 0, 0.6358, 1) 1870ms infinite alternate; }
+  .pop-6 { animation: fade 68ms ease-out 420ms backwards, pop 450ms ease-out 420ms backwards, bob 2.2s cubic-bezier(0.3642, 0, 0.6358, 1) 2070ms infinite alternate; }
 
   @media (min-width: 480px) and (max-height: 520px) {
     html { --rows: 2; }
