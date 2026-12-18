@@ -77,13 +77,17 @@
     background: linear-gradient(#FFF3E6, #FF9EBB); background-origin: border-box; color: #7A1F40; text-decoration: none;
     font-size: 17px; font-weight: 800; line-height: 1.2; white-space: nowrap;
   }
-  .links .tag { cursor: text; -webkit-user-select: none; user-select: none; }
-  .links .tag-text { user-select: all; -webkit-user-select: all; }
+  .links .tag { cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-appearance: none; appearance: none; margin: 0; font-family: inherit; letter-spacing: inherit; }
+  .links .tag-swap { display: inline-grid; }
+  .links .tag-swap > * { grid-area: 1 / 1; justify-self: center; }
+  .links .tag-done { opacity: 0; }
+  .links .tag.is-copied .tag-text { opacity: 0; }
+  .links .tag.is-copied .tag-done { opacity: 1; }
   .links svg { display: block; flex: none; transform: translateZ(0); }
   @media (hover: hover) {
-    .links a:hover { box-shadow: 0 0 0 3px #FFFFFF; }
+    .links a:hover, .links .tag:hover { box-shadow: 0 0 0 3px #FFFFFF; }
   }
-  .links a:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
+  .links a:focus-visible, .links .tag:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
   @media (forced-colors: active) {
     .ground { display: none; }
     .links .tag { border-color: CanvasText; }
@@ -2009,9 +2013,57 @@
     <nav class="links" aria-label="links" translate="no">
       <a href="https://x.com/gooserrrr"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M5.026 15c6.038 0 9.341-5.003 9.341-9.334q.002-.211-.006-.422A6.7 6.7 0 0 0 16 3.542a6.7 6.7 0 0 1-1.889.518 3.3 3.3 0 0 0 1.447-1.817 6.5 6.5 0 0 1-2.087.793A3.286 3.286 0 0 0 7.875 6.03a9.32 9.32 0 0 1-6.767-3.429 3.29 3.29 0 0 0 1.018 4.382A3.3 3.3 0 0 1 .64 6.575v.045a3.29 3.29 0 0 0 2.632 3.218 3.2 3.2 0 0 1-.865.115 3 3 0 0 1-.614-.057 3.28 3.28 0 0 0 3.067 2.277A6.6 6.6 0 0 1 .78 13.58a6 6 0 0 1-.78-.045A9.34 9.34 0 0 0 5.026 15"/></svg>Twitter</a>
       <a href="https://x.com/WheresJohan" aria-label="Alt account on Twitter"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M5.026 15c6.038 0 9.341-5.003 9.341-9.334q.002-.211-.006-.422A6.7 6.7 0 0 0 16 3.542a6.7 6.7 0 0 1-1.889.518 3.3 3.3 0 0 0 1.447-1.817 6.5 6.5 0 0 1-2.087.793A3.286 3.286 0 0 0 7.875 6.03a9.32 9.32 0 0 1-6.767-3.429 3.29 3.29 0 0 0 1.018 4.382A3.3 3.3 0 0 1 .64 6.575v.045a3.29 3.29 0 0 0 2.632 3.218 3.2 3.2 0 0 1-.865.115 3 3 0 0 1-.614-.057 3.28 3.28 0 0 0 3.067 2.277A6.6 6.6 0 0 1 .78 13.58a6 6 0 0 1-.78-.045A9.34 9.34 0 0 0 5.026 15"/></svg>Alt</a>
-      <span class="tag"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M13.545 2.907a13.2 13.2 0 0 0-3.257-1.011.05.05 0 0 0-.052.025c-.141.25-.297.577-.406.833a12.2 12.2 0 0 0-3.658 0 8 8 0 0 0-.412-.833.05.05 0 0 0-.052-.025c-1.125.194-2.22.534-3.257 1.011a.04.04 0 0 0-.021.018C.356 6.024-.213 9.047.066 12.032q.003.022.021.037a13.3 13.3 0 0 0 3.995 2.02.05.05 0 0 0 .056-.019q.463-.63.818-1.329a.05.05 0 0 0-.01-.059l-.018-.011a9 9 0 0 1-1.248-.595.05.05 0 0 1-.02-.066l.015-.019q.127-.095.248-.195a.05.05 0 0 1 .051-.007c2.619 1.196 5.454 1.196 8.041 0a.05.05 0 0 1 .053.007q.121.1.248.195a.05.05 0 0 1-.004.085 8 8 0 0 1-1.249.594.05.05 0 0 0-.03.03.05.05 0 0 0 .003.041c.24.465.515.909.817 1.329a.05.05 0 0 0 .056.019 13.2 13.2 0 0 0 4.001-2.02.05.05 0 0 0 .021-.037c.334-3.451-.559-6.449-2.366-9.106a.03.03 0 0 0-.02-.019m-8.198 7.307c-.789 0-1.438-.724-1.438-1.612s.637-1.613 1.438-1.613c.807 0 1.45.73 1.438 1.613 0 .888-.637 1.612-1.438 1.612m5.316 0c-.788 0-1.438-.724-1.438-1.612s.637-1.613 1.438-1.613c.807 0 1.451.73 1.438 1.613 0 .888-.631 1.612-1.438 1.612"/></svg><span class="sr-only">Discord: </span><span class="tag-text">holyyspirit</span></span>
+      <button class="tag" type="button"><svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M13.545 2.907a13.2 13.2 0 0 0-3.257-1.011.05.05 0 0 0-.052.025c-.141.25-.297.577-.406.833a12.2 12.2 0 0 0-3.658 0 8 8 0 0 0-.412-.833.05.05 0 0 0-.052-.025c-1.125.194-2.22.534-3.257 1.011a.04.04 0 0 0-.021.018C.356 6.024-.213 9.047.066 12.032q.003.022.021.037a13.3 13.3 0 0 0 3.995 2.02.05.05 0 0 0 .056-.019q.463-.63.818-1.329a.05.05 0 0 0-.01-.059l-.018-.011a9 9 0 0 1-1.248-.595.05.05 0 0 1-.02-.066l.015-.019q.127-.095.248-.195a.05.05 0 0 1 .051-.007c2.619 1.196 5.454 1.196 8.041 0a.05.05 0 0 1 .053.007q.121.1.248.195a.05.05 0 0 1-.004.085 8 8 0 0 1-1.249.594.05.05 0 0 0-.03.03.05.05 0 0 0 .003.041c.24.465.515.909.817 1.329a.05.05 0 0 0 .056.019 13.2 13.2 0 0 0 4.001-2.02.05.05 0 0 0 .021-.037c.334-3.451-.559-6.449-2.366-9.106a.03.03 0 0 0-.02-.019m-8.198 7.307c-.789 0-1.438-.724-1.438-1.612s.637-1.613 1.438-1.613c.807 0 1.45.73 1.438 1.613 0 .888-.637 1.612-1.438 1.612m5.316 0c-.788 0-1.438-.724-1.438-1.612s.637-1.613 1.438-1.613c.807 0 1.451.73 1.438 1.613 0 .888-.631 1.612-1.438 1.612"/></svg><span class="sr-only">Copy Discord username: </span><span class="tag-swap"><span class="tag-text">holyyspirit</span><span class="tag-done" aria-hidden="true">Copied!</span></span></button>
     </nav>
+    <p class="sr-only" id="copy-status" role="status"></p>
   </main>
 
+<script>
+/* The Discord bubble: a click copies the name to the clipboard. Nothing is loaded and nothing is sent. */
+(function () {
+  var tag = document.querySelector('.links .tag');
+  var status = document.getElementById('copy-status');
+  if (!tag || !status) return;
+  var timer = 0;
+
+  function oldCopy(value) {
+    var box = document.createElement('textarea');
+    box.value = value;
+    box.setAttribute('readonly', '');
+    box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px;';
+    document.body.appendChild(box);
+    box.select();
+    try { box.setSelectionRange(0, value.length); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(box);
+    tag.focus();
+    return ok;
+  }
+
+  function show(ok) {
+    clearTimeout(timer);
+    if (ok) { tag.classList.add('is-copied'); } else { tag.classList.remove('is-copied'); }
+    status.textContent = ok ? 'Copied' : 'Could not copy';
+    timer = setTimeout(function () {
+      tag.classList.remove('is-copied');
+      status.textContent = '';
+    }, 1600);
+  }
+
+  tag.addEventListener('click', function () {
+    var value = tag.querySelector('.tag-text').textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(value).then(
+        function () { show(true); },
+        function () { show(oldCopy(value)); }
+      );
+    } else {
+      show(oldCopy(value));
+    }
+  });
+})();
+</script>
 </body>
 </html>
