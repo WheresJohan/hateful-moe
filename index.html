@@ -22,6 +22,8 @@
   @font-face { font-family: 'Nunito'; src: url('fonts/nunito-latin.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
   /* The same file under a second name, for the wall of words in the background: it waits for the font, so that the wall does not jump from one font to the other. */
   @font-face { font-family: 'Nunito Wall'; src: url('fonts/nunito-latin.woff2') format('woff2'); font-weight: 200 1000; font-display: block; }
+  /* This Nunito 900 wall face has its overlapping contours merged before SVG outlines are stroked; its metrics and weight stay the same. */
+  @font-face { font-family: 'Nunito Wall Silhouette'; src: url('fonts/nunito-wall-silhouette-900.woff2') format('woff2'); font-weight: 900; font-display: swap; }
 
   *, *::before, *::after { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -100,7 +102,7 @@
   /* 2, the wall of words. The fade keeps the middle calm; it is sized from the layout. */
   .wall-rows { font-family: 'Nunito Wall', 'Nunito', 'Segoe UI', sans-serif; font-weight: 900; letter-spacing: 0.02em; }
   .wall-fill { fill: #B8325F; fill-opacity: 0.3; }
-  .wall-line { fill: none; stroke: #B8325F; stroke-opacity: 0.62; }
+  .wall-line { font-family: 'Nunito Wall Silhouette', 'Nunito Wall', 'Nunito', 'Segoe UI', sans-serif; fill: none; stroke: #B8325F; stroke-opacity: 0.62; }
   /* The rows are far longer than the window, and what lies outside a picture's box is drawn as well: the pictures move.
      The outlined rows lie in a box with a black back that reaches further than the window by one repeat of a row (--wall-mx, --wall-my). So
      the layer of these rows is opaque, and a browser that draws without a graphics card copies it; a see-through layer it would have to blend. */
@@ -185,9 +187,10 @@
   .links { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: stretch; gap: var(--pill-gap); margin-top: calc(var(--f) * var(--mb)); }
   .links .row { display: flex; flex-direction: column; align-items: stretch; gap: var(--pill-gap); }
   .links a, .links .tag {
-    display: inline-flex; align-items: center; justify-content: center; gap: 0.45em;
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.45em;
     border: 2px solid transparent; padding: var(--pill-py) var(--pill-px); border-radius: 999px;
-    background: linear-gradient(#FFF3E6, #FF9EBB); background-origin: border-box; color: #7A1F40; text-decoration: none;
+    background: linear-gradient(112deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.75) 45%, rgba(255, 238, 247, 0.14) 60%, rgba(255, 255, 255, 0) 70%) -70% 0 / 40% 100% no-repeat, linear-gradient(#FFF3E6, #FF9EBB);
+    background-origin: border-box; color: #7A1F40; text-decoration: none;
     font-size: var(--pill-fs); font-weight: 800; line-height: 1.2; white-space: nowrap;
   }
   .links .tag { cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-appearance: none; appearance: none; margin: 0; font-family: inherit; letter-spacing: inherit; }
@@ -197,10 +200,69 @@
   .links .tag.is-copied .tag-text { opacity: 0; }
   .links .tag.is-copied .tag-done { opacity: 1; }
   .links svg { display: block; flex: none; transform: translateZ(0); }
+  /* The pill: the drawing of a bubble, a child of it, so that the button's own box can stay still while the drawing bounces. Its box is the
+     button's border box (the button's 2 px of border lie outside its padding box), and it takes no pointer events. Without script there is no
+     pill, and the button draws its own background. */
+  html.js .links a, html.js .links .tag { background: none; isolation: isolate; }
+  .links .bubble-skin {
+    position: absolute; inset: -2px; z-index: -1; border-radius: 999px; pointer-events: none; background-origin: border-box;
+    background: linear-gradient(112deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.75) 45%, rgba(255, 238, 247, 0.14) 60%, rgba(255, 255, 255, 0) 70%) -70% 0 / 40% 100% no-repeat, linear-gradient(#FFF3E6, #FF9EBB);
+  }
   @media (hover: hover) {
     .links a:hover, .links .tag:hover { box-shadow: 0 0 0 3px #FFFFFF; }
   }
   .links a:focus-visible, .links .tag:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
+  /* The bubbles move a little. One light passes over the first bubble now and then. A bubble under the pointer, or with the keyboard's focus,
+     gets a light that runs through it, three small sparkles around it and a label that rises a little. A pressed bubble bounces and throws
+     three flecks, and "Copied!" pops up with a tick (both by the script at the end of the page). The light is a background picture of the
+     bubble, so it cannot leave the bubble. All of it is motion: the corner button switches it off; the white ring and "Copied!" stay. */
+  @keyframes glint { 0%, 68% { background-position: -70% 0; } 84%, 100% { background-position: 170% 0; } }
+  @keyframes shine { 0% { background-position: -70% 0; } 78%, 100% { background-position: 170% 0; } }
+  @keyframes twinkle { 0%, 100% { transform: scale(0.45) rotate(0deg); opacity: 0.3; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+  /* How far a label rises. The bubble gives up that much room above the label and gains it below. It is a whole number of pixels, and the
+     label goes there at once: with a fraction of a pixel, or on the way there in an eased move, the bubble's height changes by a 64th of a
+     pixel, which can move the bubbles below it by a whole one. */
+  html { --lift: 2px; }
+  @media (min-width: 1700px) { html { --lift: 3px; } }
+  @media (min-width: 2200px) { html { --lift: 4px; } }
+  html:not(.motion-off) .links :where(.row:first-child > a:first-child) { animation: glint 7s ease-in-out infinite; }
+  .links .spark, .links .fleck { position: absolute; z-index: 1; pointer-events: none; }
+  .links .spark {
+    display: none; width: 0.76em; height: 0.76em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 22 22'%3E%3Cpath d='M10 0 12.2 7.8 20 10l-7.8 2.2L10 20 7.8 12.2 0 10l7.8-2.2z' fill='%23FFFFFF' stroke='%23FF9EBB'/%3E%3C/svg%3E") center / contain no-repeat;
+    filter: drop-shadow(0 0 0.3em rgba(255, 176, 204, 0.9));
+    animation-duration: 1.4s; animation-timing-function: ease-in-out; animation-iteration-count: infinite;
+  }
+  .links .spark-1 { left: -0.53em; top: -0.55em; }
+  .links .spark-2 { right: 0.29em; top: -0.6em; width: 0.53em; height: 0.53em; animation-delay: 0.35s; }
+  .links .spark-3 { right: -0.53em; bottom: -0.35em; width: 0.47em; height: 0.47em; animation-delay: 0.7s; }
+  .links .fleck { width: 0.29em; height: 0.29em; border-radius: 50%; background: #FFF3F7; box-shadow: 0 0 0.4em #F887AA; opacity: 0; }
+  .links .fleck-1 { top: 0.06em; left: 0.59em; }
+  .links .fleck-2 { top: 0.24em; right: 0.47em; }
+  .links .fleck-3 { bottom: 0.12em; right: 1.18em; }
+  .links .tag-done::before {
+    content: ''; display: inline-block; width: 0.9em; height: 0.9em; margin-right: 0.3em; vertical-align: -0.12em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23B8325F'/%3E%3Cpath d='M4.4 8.3l2.5 2.5 4.8-5.2' fill='none' stroke='%23FFFFFF' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  @media (hover: hover) {
+    html:not(.motion-off) .links a:hover, html:not(.motion-off) .links .tag:hover {
+      padding-top: calc(var(--pill-py) - var(--lift)); padding-bottom: calc(var(--pill-py) + var(--lift));
+      box-shadow: 0 0 0 3px #FFFFFF, 0 0.3em 0.8em rgba(233, 92, 142, 0.28);
+      animation: shine 1.65s ease-out 0.2s infinite;
+    }
+    html:not(.motion-off) .links a:hover .spark, html:not(.motion-off) .links .tag:hover .spark { display: block; animation-name: twinkle; }
+  }
+  html:not(.motion-off) .links a:focus-visible:not(.soft-focus), html:not(.motion-off) .links .tag:focus-visible:not(.soft-focus) {
+    padding-top: calc(var(--pill-py) - var(--lift)); padding-bottom: calc(var(--pill-py) + var(--lift));
+    animation: shine 1.65s ease-out 0.2s infinite;
+  }
+  html:not(.motion-off) .links a:focus-visible:not(.soft-focus) .spark, html:not(.motion-off) .links .tag:focus-visible:not(.soft-focus) .spark { display: block; animation-name: twinkle; }
+  /* The light and the shine as the pill draws them. The button's own rules above stay, for the page without script. */
+  html:not(.motion-off) .links :where(.row:first-child > a:first-child) .bubble-skin { animation: glint 7s ease-in-out infinite; }
+  @media (hover: hover) {
+    html:not(.motion-off) .links a:hover .bubble-skin, html:not(.motion-off) .links .tag:hover .bubble-skin { animation: shine 1.65s ease-out 0.2s infinite; }
+  }
+  html:not(.motion-off) .links a:focus-visible:not(.soft-focus) .bubble-skin, html:not(.motion-off) .links .tag:focus-visible:not(.soft-focus) .bubble-skin { animation: shine 1.65s ease-out 0.2s infinite; }
   @media (forced-colors: active) {
     .ground { display: none; }
     .links .tag { border-color: CanvasText; }
@@ -285,6 +347,7 @@
   /* Without script there is no button, so there the system's wish counts. */
   @media (prefers-reduced-motion: reduce) {
     html:not(.js) .pop, html:not(.js) .deco-1, html:not(.js) .deco-2, html:not(.js) .deco-3 { animation: none; }
+    html:not(.js) .links a, html:not(.js) .links .tag, html:not(.js) .links a:hover, html:not(.js) .links .tag:hover, html:not(.js) .links a:focus-visible, html:not(.js) .links .tag:focus-visible { animation: none; }
   }
 </style>
 <script>
@@ -2010,6 +2073,7 @@
   var tag = document.querySelector('.links .tag');
   var status = document.getElementById('copy-status');
   if (!tag || !status) return;
+  var done = tag.querySelector('.tag-done');
   var timer = 0;
 
   function oldCopy(value) {
@@ -2025,12 +2089,20 @@
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     document.body.removeChild(box);
     tag.focus();
+    tag.classList.add('soft-focus');
     return ok;
   }
 
   function show(ok) {
     clearTimeout(timer);
     if (ok) { tag.classList.add('is-copied'); } else { tag.classList.remove('is-copied'); }
+    if (ok && done && done.animate && !document.documentElement.classList.contains('motion-off')) {
+      done.animate([
+        { transform: 'translateY(0.29em) scale(0.82)', opacity: 0.2 },
+        { transform: 'translateY(-0.41em) scale(1.08)', opacity: 1, offset: 0.68 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 520, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    }
     status.textContent = ok ? 'Copied' : 'Could not copy';
     timer = setTimeout(function () {
       tag.classList.remove('is-copied');
@@ -2038,6 +2110,7 @@
     }, 1600);
   }
 
+  tag.addEventListener('blur', function () { tag.classList.remove('soft-focus'); });
   tag.addEventListener('click', function () {
     var value = tag.querySelector('.tag-text').textContent;
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2049,6 +2122,82 @@
       show(oldCopy(value));
     }
   });
+})();
+
+/* The bubbles: three small sparkles each, which the styles show while a bubble is under the pointer or has the keyboard's focus; and a soft
+   bounce with three flecks when a bubble is pressed. The bounce is made on the pill, the child that draws the bubble, so the button's own box
+   stays still: a click or a tap near its rim lands where it landed before. Nothing waits for it: a link is followed as fast as before. While
+   motion is off, a press does nothing here; and a press already running is stopped when motion goes off. */
+(function () {
+  var root = document.documentElement;
+  var bubbles = document.querySelectorAll('.links a, .links .tag');
+  var EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+  var FLECKS = ['-0.76em, -0.71em', '0.94em, -0.59em', '0.65em, 0.71em'];
+  var BOUNCE = [
+    { transform: 'none', easing: EASE },
+    { transform: 'translateY(0.06em) scale(0.94, 0.9)', offset: 0.167, easing: EASE },
+    { transform: 'translateY(-0.18em) scale(1.045)', offset: 0.444, easing: EASE },
+    { transform: 'scale(0.99)', offset: 0.778, easing: EASE },
+    { transform: 'none' }
+  ];
+  var i;
+
+  function part(bubble, name) {
+    var s = document.createElement('span');
+    s.className = name;
+    s.setAttribute('aria-hidden', 'true');
+    bubble.appendChild(s);
+    return s;
+  }
+
+  function fleck(bubble, n) {
+    var s = part(bubble, 'fleck fleck-' + (n + 1));
+    var a = s.animate([
+      { opacity: 0, transform: 'translate(0, 0) scale(0.4)' },
+      { opacity: 0, transform: 'translate(0, 0) scale(0.4)', offset: 0.136 },
+      { opacity: 1, offset: 0.364 },
+      { opacity: 0, transform: 'translate(' + FLECKS[n] + ') scale(0.1)' }
+    ], { duration: 528, easing: 'ease-out' });
+    a.onfinish = a.oncancel = function () { if (s.parentNode) s.parentNode.removeChild(s); };
+  }
+
+  function press(bubble) {
+    var n, a, skin = bubble.pill;
+    if (root.classList.contains('motion-off') || !skin || !skin.animate) return;
+    /* one bounce per bubble: a press that comes while the pill still bounces takes the place of the one running */
+    if (bubble.bounce) { try { bubble.bounce.cancel(); } catch (e) {} }
+    a = skin.animate(BOUNCE, { duration: 432 });
+    bubble.bounce = a;
+    for (n = 0; n < FLECKS.length; n++) fleck(bubble, n);
+  }
+
+  /* Motion going off stops what is running: the bounce on a pill, the flecks, and the pop of "Copied!" (the label and the tick stay) */
+  function stop() {
+    var list = document.getAnimations ? document.getAnimations() : [], left, k, t;
+    for (k = 0; k < list.length; k++) {
+      t = list[k].effect && list[k].effect.target;
+      if (t && t.closest && t.closest('.links')) { try { list[k].cancel(); } catch (e) {} }
+    }
+    left = document.querySelectorAll('.links .fleck');
+    for (k = 0; k < left.length; k++) if (left[k].parentNode) left[k].parentNode.removeChild(left[k]);
+    for (k = 0; k < bubbles.length; k++) bubbles[k].bounce = null;
+  }
+
+  function wire(bubble) {
+    var n;
+    bubble.pill = part(bubble, 'bubble-skin');
+    for (n = 1; n <= 3; n++) part(bubble, 'spark spark-' + n);
+    bubble.addEventListener('pointerdown', function (e) { if (!e.button) press(bubble); });
+    bubble.addEventListener('keydown', function (e) {
+      if (e.repeat) return;
+      if (e.key === 'Enter' || (e.key === ' ' && bubble.tagName === 'BUTTON')) press(bubble);
+    });
+  }
+
+  for (i = 0; i < bubbles.length; i++) wire(bubbles[i]);
+  if (window.MutationObserver) new MutationObserver(function () {
+    if (root.classList.contains('motion-off')) stop();
+  }).observe(root, { attributes: true, attributeFilter: ['class'] });
 })();
 
 /* The motion button: it stops the letters and starts them again. The choice is kept in this browser only. */
@@ -2161,6 +2310,9 @@
   }
   measure(); window.addEventListener('resize', measure);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+  /* The lengths are those of the wall's own face. The page measures again as soon as that face is there; it does not wait for the second
+     file, the face of the outlined rows, which may come later. */
+  if (document.fonts && document.fonts.load) document.fonts.load("900 46px 'Nunito Wall'").then(measure, function () {});
 })();
 
 /* 3, the focus lines: where motion is on, the script draws a denser drawing of the lines itself: the lines of the still picture three times,
