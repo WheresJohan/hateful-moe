@@ -73,7 +73,8 @@
   }
 
   .ground { position: sticky; top: 0; height: var(--vh); margin-bottom: calc(var(--vh) * -1); z-index: 0; overflow: hidden; background: #000000; pointer-events: none; -webkit-user-select: none; user-select: none; }
-  /* Four backgrounds. The script in the head picks one on each visit; without script the first one shows. */
+  /* Five backgrounds. The feather storm, number 5, shows wherever the browser can draw it. Elsewhere, and when it has to give up, it is one of
+     the other four, which the script in the head picks on each visit; without script the first one shows. */
   .ground-set { display: none; position: absolute; inset: 0; }
   html:not([data-ground]) .ground-set-1, [data-ground="1"] .ground-set-1, [data-ground="2"] .ground-set-2, [data-ground="3"] .ground-set-3, [data-ground="4"] .ground-set-4 { display: block; }
   .ground-defs { position: absolute; }
@@ -349,19 +350,55 @@
     html:not(.js) .pop, html:not(.js) .deco-1, html:not(.js) .deco-2, html:not(.js) .deco-3 { animation: none; }
     html:not(.js) .links a, html:not(.js) .links .tag, html:not(.js) .links a:hover, html:not(.js) .links .tag:hover, html:not(.js) .links a:focus-visible, html:not(.js) .links .tag:focus-visible { animation: none; }
   }
+
+  /* The feather storm, the fifth background: a drawing surface as large as the window. The module script at the end of the page draws on it. */
+  [data-ground="5"] .ground-set-5 { display: block; }
+  .storm-flow { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  /* It keeps away from the text: a black edge around every bubble, which has to lie under the bubble's white ring, and a soft black patch behind the
+     small line. */
+  html[data-ground="5"] .links .bubble-skin { box-shadow: 0 0 0 5px #000000; }
+  html[data-ground="5"] .links a, html[data-ground="5"] .links .tag { isolation: auto; }
+  [data-ground="5"] .motto { isolation: isolate; }
+  [data-ground="5"] .motto::before { content: ''; position: absolute; z-index: -1; inset: 0.05em -0.5em; border-radius: 999px; background: #000000; box-shadow: 0 0 0.45em 0.35em #000000; }
+
+  /* The soft bubbles (class soft): their bodies are drawn on one strip under the labels, by bubbles.js. For them the pill, the rings and the lift of a label
+     stand back. While a body moves (class riding), a copy of the letters is shown in the label's place, each letter where the body carries it. The label
+     itself stays where it was, unseen: for the button's box, for the name that is copied, and for screen readers. With motion off nothing of this counts, nor
+     on paper, which is not as wide as the window the strip was measured for. */
+  .soft-strip { position: absolute; z-index: -1; display: none; pointer-events: none; }
+  .ride { position: absolute; left: 0; top: 0; display: none; pointer-events: none; -webkit-text-fill-color: currentcolor; }
+  .ride i { position: absolute; font-style: normal; line-height: normal; white-space: pre; transform-origin: 50% 62%; }
+  .ride i::before { content: attr(data-c); }
+  @media screen {
+    html.soft:not(.motion-off) { --lift: 0px; }
+    html.soft:not(.motion-off) .soft-strip, html.soft:not(.motion-off) .riding .ride { display: block; }
+    html.soft:not(.motion-off) .links .bubble-skin { visibility: hidden; }
+    html.soft:not(.motion-off) .links a, html.soft:not(.motion-off) .links .tag { box-shadow: none; outline-color: transparent; }
+    html.soft:not(.motion-off) .links .tag-text, html.soft:not(.motion-off) .links .tag-done { position: relative; }
+    html.soft:not(.motion-off) .links .riding { -webkit-text-fill-color: transparent; }
+    html.soft:not(.motion-off) .links .tag-done::before { transform: var(--tick, none); }
+  }
 </style>
 <script>
 /* Motion is on unless the visitor switched it off with the corner button. That choice is kept in this browser only.
-   The background is one of four, picked by chance on each visit and never the same twice in a row; for that the last one is kept in this browser, too. */
+   The background is the feather storm, number 5, wherever the browser can draw it: that takes WebAssembly, a graphics card and colours that
+   nobody has forced. Elsewhere it is one of four, picked by chance on each visit and never the same twice in a row; for that the last one is
+   kept in this browser, too. On a visit with the storm that one only waits as the spare, in case the storm has to give up, and is not kept. */
 (function () {
-  var root = document.documentElement, cls = 'js', last = 0, pick;
+  var root = document.documentElement, cls = 'js', last = 0, pick, storm = false, card, lose;
   try { if (localStorage.getItem('hateful.motion') === 'off') cls += ' motion-off'; } catch (e) {}
   try { last = parseInt(localStorage.getItem('hateful.ground'), 10); } catch (e) {}
   pick = 1 + Math.floor(Math.random() * 4);
   if (pick === last) pick = 1 + (pick + Math.floor(Math.random() * 3)) % 4;
-  try { localStorage.setItem('hateful.ground', String(pick)); } catch (e) {}
+  try {
+    if (window.WebAssembly && !matchMedia('(forced-colors: active)').matches) {
+      card = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+      if (card) { storm = true; lose = card.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); }
+    }
+  } catch (e) {}
+  if (storm) root.setAttribute('data-spare', String(pick)); else { try { localStorage.setItem('hateful.ground', String(pick)); } catch (e) {} }
   root.className = cls;
-  root.setAttribute('data-ground', String(pick));
+  root.setAttribute('data-ground', storm ? '5' : String(pick));
 })();
 </script>
 </head>
@@ -369,6 +406,7 @@
   <h1 class="sr-only">hateful.moe</h1>
 
   <div class="ground" aria-hidden="true" inert data-nosnippet>
+<div class="ground-set ground-set-5 storm-set"><canvas class="storm-flow"></canvas></div>
 <div class="ground-set ground-set-1 tracks">
 <svg class="ground-defs" width="0" height="0" aria-hidden="true"><defs><g id="gt-foot" transform="scale(0.041667) translate(-12 -12)" fill="#B8325F" stroke="#B8325F" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18.5 L5.2 7.7 Q9.4 9.8 12 5.2 Q14.6 9.8 18.8 7.7 Z" stroke-width="1.2"/><path d="M12 18.5 L3.6 5.2 M12 18.5 L12 2.4 M12 18.5 L20.4 5.2 M12 18.5 L12 22.4" fill="none" stroke-width="3.1"/></g></defs></svg>
 <svg class="tracks-under" viewBox="-87 0.9 83 2.6" aria-hidden="true">
@@ -2221,14 +2259,17 @@
   });
   label();
 })();
-/* The backgrounds move. Each of the four has a script of its own below; only the one of the background picked for this visit does anything.
-   With the corner button off they rest. Should one of them fail, it sets the class plain, and the still picture stays in its place. */
+/* The backgrounds move. Each of the four has a script of its own below; only the one of the background on display does anything.
+   With the corner button off they rest. Should one of them fail, it sets the class plain, and the still picture stays in its place.
+   The four stand in a list, because one of them may have to start later: when the storm gives up (after the fourth). */
+(function () {
+var grounds = [];
 
 /* 1, the goose tracks: three geese nobody sees walk about. Each starts at a place picked by chance and sets a footprint down every quarter of
    a second, left and right in turn, turning a little as it goes. It walks around the word, the small line and the bubbles; a footprint that
    would still land on one of them is left out. A footprint fades in five seconds and is then taken away. For a while a goose turns back from
    the edge of the window; then it walks out, and its next walk starts somewhere else. */
-(function () {
+grounds.push(function () {
   var root = document.documentElement, pic = document.querySelector('.goose-walk');
   if (root.getAttribute('data-ground') !== '1' || !pic) return;
   var FADE = [1, 1, 1, 1, 0.9, 0.9, 0.8, 0.8, 0.7, 0.7, 0.62, 0.62, 0.5, 0.5, 0.4, 0.4, 0.3, 0.3, 0.2, 0.1];
@@ -2280,7 +2321,7 @@
       for (i = 0; i < geese.length; i++) if (geese[i].odd === beat % 2) step(geese[i], u, w, h, keep);
     } catch (e) { clearInterval(timer); root.classList.add('plain'); }
   }, 125);
-})();
+});
 
 /* 2, the wall of words: the rows run on without end, the outlined rows up to the right and the filled rows down to the left, each along the
    rows' own slope. A row is the same words again and again, so after one repeat the picture is the same and the run starts over. One repeat
@@ -2288,7 +2329,7 @@
    repeat on the screen (--wall-x, --wall-y), the room the box of the outlined rows needs around the window (--wall-mx, --wall-my), and
    the run of the row with the odd word, from one odd word to the next (--wall-hx, --wall-hy). Where that row was made longer at its start
    (data-lead: so many letters), the script sets it so that its old start stands where it stood (data-x). Until it has measured, nothing runs. */
-(function () {
+grounds.push(function () {
   var root = document.documentElement, set = document.querySelector('.wall');
   if (root.getAttribute('data-ground') !== '2' || !set) return;
   function measure() {
@@ -2313,12 +2354,12 @@
   /* The lengths are those of the wall's own face. The page measures again as soon as that face is there; it does not wait for the second
      file, the face of the outlined rows, which may come later. */
   if (document.fonts && document.fonts.load) document.fonts.load("900 46px 'Nunito Wall'").then(measure, function () {});
-})();
+});
 
 /* 3, the focus lines: where motion is on, the script draws a denser drawing of the lines itself: the lines of the still picture three times,
    each copy turned, and one of them mirrored. Every line glides out from where it stands and back in 2.8 seconds, each at its own moment
    and by its own amount (6 to 13 % further out); none comes further in than it stands. */
-(function () {
+grounds.push(function () {
   var root = document.documentElement, cv = document.querySelector('.burst-flow'), ctx;
   if (root.getAttribute('data-ground') !== '3' || !cv) return;
   var FAR = 0.1, ROUND = 2.8, APART = 0.35, COPIES = [[131, 1.05, 1.05], [17, -1.12, 1.12], [193, 1.08, 1.08]];
@@ -2361,13 +2402,13 @@
       }
     } catch (e) { root.classList.add('plain'); }
   });
-})();
+});
 
 /* 4, the hearts and anger marks: where motion is on, the script draws the marks of the still picture itself. They come onto the window in a
    wave from its bottom left corner, each at its own place, spinning in from small to full size. Each stays for two seconds and leaves the
    same way, those at the bottom left corner first; one round takes five seconds, then the next begins. While nothing changes the script
    draws nothing. */
-(function () {
+grounds.push(function () {
   var root = document.documentElement, cv = document.querySelector('.marks-flow'), ctx, heart, anger;
   if (root.getAttribute('data-ground') !== '4' || !cv) return;
   var SWEEP = 1.4, SPIN = 0.6, OUT = 2.6, ROUND = 5;
@@ -2416,7 +2457,789 @@
       last = state; draw(t);
     } catch (e) { root.classList.add('plain'); }
   });
+});
+
+/* All four are run: the one on display starts, the others see that they are not it. While the storm shows, that is none of them. Whatever goes
+   wrong with the storm ends in the event storm-off on the root element. Then the spare background takes the storm's place, is kept as the one
+   shown last, and starts. The storm does not come back before the next visit. */
+var root = document.documentElement, timer = 0;
+function start() { for (var i = 0; i < grounds.length; i++) grounds[i](); }
+start();
+root.addEventListener('storm-off', function () {
+  var spare = root.getAttribute('data-spare');
+  if (root.getAttribute('data-ground') !== '5') return;
+  try { localStorage.setItem('hateful.ground', spare); } catch (e) {}
+  root.setAttribute('data-ground', spare);
+  start();
+});
+/* Should the storm's own script never run, nobody sends that event. So the page looks, too: five seconds after it has been read the storm must have
+   shown its first picture (class storm). It does not wait for the page's font files, which can hang. A page that nobody sees draws nothing; there the
+   five seconds begin when it is seen. */
+function watch() {
+  clearTimeout(timer);
+  if (document.readyState === 'loading' || document.hidden) return;
+  timer = setTimeout(function () { if (!root.classList.contains('storm')) root.dispatchEvent(new Event('storm-off')); }, 5000);
+}
+if (root.getAttribute('data-ground') === '5') { document.addEventListener('DOMContentLoaded', watch); document.addEventListener('visibilitychange', watch); }
 })();
+</script>
+<script type="module">
+/* The feather storm behind the page. Where all its pieces are is worked out anew for every frame by a small module written in Blood. Its source and
+   the tool that builds it are in the project (tools/stage9/blood); parts of Blood itself are inside it, their licence is licenses/blood-LICENSE.txt.
+   The module asks the page for nothing and reaches nothing but its own memory. */
+const WASM = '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GwsLpgQCAEGAgMAACxQ8c3RkLnJ0PgAAAAD0////AAAAAABBoIDAAAuABAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+
+/* Starts the module and gives back its functions and its memory. */
+async function loadBlood(base64) {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const blood = (await WebAssembly.instantiate(bytes, {})).instance.exports;
+  for (const name of ['memory', 'blood_alloc', 'blood_free', 'noise_fill', 'feather_size', 'feather_bubble_size', 'feather_fill', 'feather_burst', 'feather_step', 'mochi_size', 'mochi_fill', 'mochi_knock', 'mochi_step']) {
+    if (!blood[name]) throw new Error('the module has no ' + name);
+  }
+  blood.__wasm_call_ctors();
+  return blood;
+}
+
+/* The module's memory, handed out as lists of numbers. Its functions take a list as two numbers, the place and the length: ...list.at. */
+function memory(blood) {
+  function take(n) {
+    const p = blood.blood_alloc(n * 4, 16) >>> 0;
+    let view = null;
+    if (!p) throw new Error('the module has no memory left');
+    const list = {
+      p, n, at: [p, n],
+      /* the numbers themselves; when the memory grows, the browser takes the old view of it away */
+      get a() { if (!view || view.buffer !== blood.memory.buffer) view = new Float32Array(blood.memory.buffer, p, n); return view; },
+      free() { blood.blood_free(p, n * 4); }
+    };
+    list.a.fill(0);
+    return list;
+  }
+  /* A list of rows, so many bytes each: feathers, bubbles, the dots of a rim. Its length is counted in rows, step is the numbers in one of them. */
+  function rows(count, bytes) {
+    const list = take(count * bytes / 4);
+    list.at = [list.p, count]; list.count = count; list.step = bytes / 4;
+    return list;
+  }
+  return { take, rows };
+}
+
+const INK = { dark: '#5C192F', rasp: '#B8325F', pink: '#FF9EBB', cream: '#FFF1E8' };
+const limit = (v, low, high) => Math.min(high, Math.max(low, v));
+const between = (a, b) => a + (b - a) * Math.random();
+
+/* A drawing sheet nobody sees. Older versions of Safari have no OffscreenCanvas. */
+function sheet(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+
+/* The three pieces of the storm: a petal, a goose feather, a tuft of down. Each is drawn in a box of 256 by 256: its shape, the part of it that lies in
+   the shade, and the line along its middle with its width. */
+const PIECES = [
+  ['M128 238 C74 198 38 122 64 54 C74 34 92 24 108 22 L128 54 L148 22 C164 24 182 34 192 54 C218 122 182 198 128 238 Z', 'M128 240 C158 176 154 104 128 54 L150 14 L224 14 L224 240 Z', 'M128 234 C132 200 132 176 130 150', 5],
+  ['M127 216 C102 198 92 184 88 168 L104 166 L84 152 C78 116 88 74 108 46 C120 28 134 16 148 12 C170 42 180 92 170 136 L150 146 L167 152 C160 184 146 206 127 216 Z', 'M126 250 C128 160 134 90 148 6 L200 6 L200 250 Z', 'M120 248 C126 170 132 100 146 26', 6],
+  ['M92 232 C50 196 40 130 78 78 C104 42 150 22 206 30 C190 40 184 48 182 58 C204 60 214 70 216 84 C200 84 190 88 184 96 C200 104 204 116 200 130 C186 124 174 126 166 134 C176 146 174 160 166 170 C152 160 140 164 134 176 C138 192 126 214 92 232 Z', 'M86 250 C80 170 110 96 206 30 L240 40 L240 250 Z', 'M74 252 C78 170 110 100 176 52', 7]
+];
+function piece(x, kind, light, shade, line) {
+  const [shape, dark, middle, width] = PIECES[kind], whole = new Path2D(shape);
+  x.lineJoin = x.lineCap = 'round';
+  x.fillStyle = light; x.fill(whole);
+  x.save(); x.clip(whole); x.fillStyle = shade; x.fill(new Path2D(dark)); x.restore();
+  x.strokeStyle = line; x.lineWidth = width; x.stroke(new Path2D(middle));
+}
+
+/* The storm: petals and feathers in a gusting wind, some far away, most in the middle distance, a few close by, and between them the wind itself, drawn
+   as a line with a curl in it, the way a manga draws it. Blood moves the pieces, the graphics card draws them on the canvas.
+   bubbles: the page's bubbles as rows for Blood, or null. All places are pixels of the page, counted from the canvas's corner; hand counts from the window's. */
+function makeStorm({ blood, mem, canvas, bubbles }) {
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, failIfMajorPerformanceCaveat: true });
+  if (!gl) throw new Error('no graphics card');
+  const SPARE = 280, EDGE = 4, LINES = 10;
+  const seats = bubbles ? bubbles.at : [0, 0], heights = mem.take(257 * 257), lines = new Float32Array(LINES * 8);
+  const view = { w: 0, h: 0, k: 1, left: 0, top: 0 };
+  let scale = 1, edge = null, roll = 3, line = 0, nextLine = 0.3, thin = false, spare = 0;
+
+  const vec3 = (hex) => 'vec3(' + [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(3)) + ')';
+  const HEAD = `#version 300 es
+    precision highp float;
+    const vec3 DARK = ${vec3(INK.dark)}, RASP = ${vec3(INK.rasp)}, PINK = ${vec3(INK.pink)}, CREAM = ${vec3(INK.cream)};`;
+  const PLACE = `
+    uniform vec2 view;
+    const vec4 NOWHERE = vec4(2., 2., 2., 1.);
+    vec4 place(vec2 p) { return vec4(p.x / view.x * 2. - 1., 1. - p.y / view.y * 2., 0., 1.); }`;
+
+  function program(vertex, fragment) {
+    const p = gl.createProgram(), at = {};
+    for (const [type, text] of [[gl.VERTEX_SHADER, HEAD + PLACE + vertex], [gl.FRAGMENT_SHADER, HEAD + fragment]]) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, text); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('a shader was refused: ' + gl.getShaderInfoLog(s));
+      gl.attachShader(p, s);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('the shaders do not fit: ' + gl.getProgramInfoLog(p));
+    for (const name of ['view', 'depth', 'now']) at[name] = gl.getUniformLocation(p, name);
+    return { p, at };
+  }
+
+  /* A list of rows on the graphics card, one thing to draw for each. parts: how many numbers go into each input of the shader, and from which on. */
+  function table(step, parts) {
+    const vao = gl.createVertexArray(), buffer = gl.createBuffer();
+    gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    parts.forEach(([n, from], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, step * 4, from * 4); gl.vertexAttribDivisor(i, 1); });
+    return {
+      room(numbers) { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, numbers * 4, gl.DYNAMIC_DRAW); },
+      fill(numbers) { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, numbers); },
+      draw(corners, count) { gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, corners, count); }
+    };
+  }
+
+  /* A piece is a square with its picture on it. Tilted it looks narrow, and its back has light and shade the other way around; far away it is dark, close
+     by it is light, and one that is lit is light at any distance; one that flies fast is drawn out along its way. Those in front of a bubble are left out. */
+  const pieces = program(`
+    layout(location = 0) in vec4 a; layout(location = 1) in vec4 b; layout(location = 2) in vec2 fly; layout(location = 3) in vec4 c;
+    uniform vec2 depth;
+    out vec2 st; flat out vec3 light, shade, ink;
+    void main() {
+      float z = a.z, face = cos(b.x), lit = c.w, big = b.y * (1. + lit * (.12 + (c.x > .5 ? .22 * sin(c.y) : 0.)));
+      vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1., p = q * vec2(big * max(abs(face), .1), big);
+      st = vec2((b.z + q.x * .5 + .5) / 3., q.y * .5 + .5);
+      bool plume = b.z > .5;
+      if (z < .6) { light = DARK; shade = ink = DARK * .62; }
+      else if (z < .92) { light = plume ? PINK : RASP; shade = plume ? RASP : DARK; ink = DARK; }
+      else { light = plume ? CREAM : PINK; shade = plume ? PINK : RASP; ink = RASP; }
+      light = mix(light, CREAM, lit); shade = mix(shade, PINK, lit); ink = mix(ink, RASP, lit);
+      if (face < 0.) { vec3 t = light; light = shade; shade = t; }
+      float s = sin(a.w), o = cos(a.w), v = length(fly) + .01;
+      vec2 way = fly / v, r = vec2(p.x * o - p.y * s, p.x * s + p.y * o);
+      r += way * dot(r, way) * clamp(v / 900. - .35, 0., 1.6);
+      gl_Position = z >= depth.x && z < depth.y && c.z < .5 ? place(a.xy + r) : NOWHERE;
+    }`, `
+    uniform sampler2D pictures;
+    in vec2 st; flat in vec3 light, shade, ink;
+    out vec4 color;
+    void main() {
+      vec4 t = texture(pictures, st);
+      if (t.a < .01) discard;
+      vec3 m = t.rgb / t.a;
+      color = vec4(mix(mix(light, shade, smoothstep(.3, .7, m.r)), ink, smoothstep(.3, .7, m.g)) * t.a, t.a);
+    }`);
+
+  /* A line of the wind runs along its own curve: a long bend, a curl, a short bend. It is pointed at both ends, also while it comes out where the curve
+     begins or runs out where it ends. Of its row, a holds the place, the length and the moment it began, b how long it lasts, the curl's radius, the
+     height of the bends and half its thickness. */
+  const wind = program(`
+    layout(location = 0) in vec4 a; layout(location = 1) in vec4 b;
+    uniform float now;
+    flat out vec3 tint;
+    vec2 curve(float u) {
+      float r = b.y, bend = b.z;
+      if (u < .5) { float s = sin(3.14159 * u / .5); return vec2(u * a.z, bend * s * s); }
+      if (u < .74) { float g = (u - .5) / .24 * 6.28318; return vec2(.5 * a.z + r * sin(g) + (u - .5) * r, -r + r * cos(g)); }
+      float s = sin(3.14159 * (u - .74) / .26 * .5);
+      return vec2(.5 * a.z + .24 * r + (u - .74) * a.z, -bend * .6 * s * s);
+    }
+    void main() {
+      float u = float(gl_VertexID >> 1) / 95., go = (now - a.w) / b.x, along = clamp((u - (go * 1.5 - .5)) / .5, 0., 1.), ends = min(1., min(u, 1. - u) * 8.);
+      vec2 p = curve(u), n = normalize(curve(u + .004) - p + vec2(1e-5, 0.)), side = vec2(-n.y, n.x) * (float(gl_VertexID & 1) * 2. - 1.);
+      tint = b.w > 2.4 ? PINK : RASP;
+      gl_Position = go > 0. && go < 1. ? place(a.xy + p + side * b.w * ends * sin(3.14159 * along)) : NOWHERE;
+    }`, `
+    flat in vec3 tint;
+    out vec4 color;
+    void main() { color = vec4(tint, 1.); }`);
+
+  const flying = table(blood.feather_size() / 4, [[4, 0], [4, 4], [2, 8], [4, 12]]), blowing = table(8, [[4, 0], [4, 4]]);
+  blowing.room(lines.length);
+
+  /* The three pictures side by side. Red says shade and green says line; the shader puts the colours in. */
+  const x = sheet(768, 256).getContext('2d');
+  for (let i = 0; i < 3; i++) { x.save(); x.translate(i * 256, 0); x.beginPath(); x.rect(0, 0, 256, 256); x.clip(); piece(x, i, '#000', '#F00', '#0F0'); x.restore(); }
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, x.canvas);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.clearColor(0, 0, 0, 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  blood.noise_fill(...heights.at, 7);
+
+  /* The upper edge of the word, on which pieces come to rest: for every EDGE pixels across its height, or a number far below the window where there is none.
+     It is read from a small drawing of the letters with their white rim, each where the page shows it. */
+  function readEdge() {
+    const w = Math.ceil(view.w / EDGE), h = Math.ceil(view.h / EDGE), x = sheet(w, h).getContext('2d', { willReadFrequently: true });
+    for (const t of document.querySelectorAll('.lockup .contour-text')) {
+      const m = t.getScreenCTM(), s = getComputedStyle(t), at = [t.textContent, +t.getAttribute('x') || 0, +t.getAttribute('y') || 0];
+      if (!m) continue;
+      x.setTransform(m.a / EDGE, m.b / EDGE, m.c / EDGE, m.d / EDGE, (m.e - view.left) / EDGE, (m.f - view.top) / EDGE);
+      x.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; x.lineJoin = 'round'; x.lineWidth = 44;
+      x.fillText(...at); x.strokeText(...at);
+    }
+    const ink = x.getImageData(0, 0, w, h).data;
+    if (edge) edge.free();
+    edge = mem.take(w);
+    for (let i = 0; i < w; i++) {
+      let j = 0;
+      while (j < h && ink[(j * w + i) * 4 + 3] < 128) j++;
+      edge.a[i] = j < h ? j * EDGE - 5 * scale : 1e7;
+    }
+  }
+
+  /* The canvas as large as the window, in as many pixels as the screen has, up to four to a pixel of the page. */
+  function fitCanvas() {
+    const r = canvas.getBoundingClientRect();
+    view.w = r.width; view.h = r.height; view.left = r.left; view.top = r.top; view.k = thin ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(view.w * view.k); canvas.height = Math.round(view.h * view.k);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  /* Takes every second piece out of the air, and out of its place on a bubble or around one. */
+  function leaveOut() {
+    const { a, step } = storm.rows;
+    for (let i = step; i < storm.base * step; i += 2 * step) { a[i + 2] = -1; a[i + 7] = a[i + 12] = 0; }
+  }
+
+  const storm = {
+    rows: null, base: 0, view, /* rows: all pieces, first the storm's own, base of them, then the spare ones that wait for a press on a bubble */
+
+    /* Fits the storm to the window, with as many pieces as belong into it: at the start, and when the window has got another size. */
+    resize() {
+      fitCanvas();
+      scale = limit(view.w / 1440, 0.62, 1.4);
+      storm.base = Math.round(1250 * limit(view.w * view.h / 1296000, 0.35, 2));
+      if (storm.rows) storm.rows.free();
+      storm.rows = mem.rows(storm.base + SPARE, blood.feather_size());
+      flying.room(storm.rows.n);
+      blood.feather_fill(...storm.rows.at, storm.base, view.w, view.h, scale, 11);
+      if (thin) leaveOut();
+      lines.fill(-9);
+      for (let i = 0; i < LINES; i++) lines[i * 8 + 4] = 1;
+      readEdge();
+    },
+
+    /* From now on only half the storm, and one pixel of the picture to a pixel of the page: for a computer that does not keep up. */
+    thin() { thin = true; leaveOut(); fitCanvas(); },
+
+    /* The page has scrolled under the storm: what lies on the word or on a bubble, or circles one, goes along. */
+    shift(dy) {
+      const a = storm.rows.a, step = storm.rows.step;
+      for (let i = 0; i < a.length; i += step) if (a[i + 7] > 0 || a[i + 12] > 0.5) a[i + 1] += dy;
+      for (let i = 0; i < edge.n; i++) if (edge.a[i] < 1e6) edge.a[i] += dy;
+    },
+
+    step(t, dt, gust, hand) {
+      blood.feather_step(...storm.rows.at, ...heights.at, ...edge.at, ...seats, storm.base, EDGE, view.w, view.h, scale, t, dt, gust, hand.x - view.left, hand.y - view.top, hand.vx, hand.vy, hand.blast, roll++);
+    },
+
+    /* A press on bubble i, at x, y in the window: so many of the spare pieces burst out from behind it. */
+    burst(i, x, y, count) {
+      const [bx, by, hw, hh] = bubbles.a.subarray(i * bubbles.step);
+      blood.feather_burst(...storm.rows.at, storm.base, spare, count, bx, by, hw, hh, x - view.left, y - view.top, scale, roll++);
+      spare = (spare + count) % SPARE;
+    },
+
+    draw(t, gust) {
+      if (t > nextLine) {
+        lines.set([between(-0.15, 0.62) * view.w, between(0.06, 0.94) * view.h, between(0.42, 0.7) * Math.max(view.w, 620), t, between(1, 1.35), between(22, 46) * scale, between(-46, 46) * scale, Math.random() < 0.5 ? 3 : 1.9], line * 8);
+        line = (line + 1) % LINES;
+        nextLine = t + (gust > 1.5 ? between(0.1, 0.22) : between(0.9, 1.8));
+      }
+      flying.fill(storm.rows.a); blowing.fill(lines);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      /* from the back to the front: the wind runs behind all but the farthest pieces */
+      const layer = (from, to) => { gl.useProgram(pieces.p); gl.uniform2f(pieces.at.view, view.w, view.h); gl.uniform2f(pieces.at.depth, from, to); flying.draw(4, storm.rows.count); };
+      layer(0, 0.6);
+      gl.useProgram(wind.p); gl.uniform2f(wind.at.view, view.w, view.h); gl.uniform1f(wind.at.now, t); blowing.draw(192, LINES);
+      layer(0.6, 0.92); layer(0.92, 1.4); layer(1.4, 9);
+    },
+
+    /* The end of the storm. The module and the graphics card get their memory back. */
+    stop() {
+      const end = gl.getExtension('WEBGL_lose_context');
+      storm.rows.free(); edge.free(); heights.free();
+      if (end) end.loseContext();
+    }
+  };
+  storm.resize();
+  return storm;
+}
+
+/* The bubbles are soft. Blood keeps a rim of 96 dots for each and bends it: it swells toward a pointer, a press squashes it, the others feel the knock, a
+   gust makes it sway. The bodies are drawn on one see-through strip that lies under the labels, takes no pointer events and has no part in the layout. So
+   the buttons' own boxes, and with them the places one can click, stay as they are. While a body moves (class riding), a copy of its label's letters rides
+   on it in the label's place. What the storm has before a bubble is drawn on the strip, too, between the body and the label; its canvas leaves it out.
+   links: the element with the bubbles in it; wake: asks the loop for the next frame. The events here only take notes: everything that could fail happens in
+   the loop, which then puts the buttons back that the page has without this. */
+function makeBubbles({ blood, mem, links, wake }) {
+  const DOTS = 96, strip = sheet(1, 1), ink = strip.getContext('2d'), ruler = sheet(1, 1).getContext('2d'), off = new AbortController();
+  const place = { x: 0, y: 0, w: 0, h: 0, k: 1 }; /* the strip: its corner in the window, its size, and its pixels to one of the page */
+  let view = null, late = false, stale = true; /* the storm's view; whether sizes have to be read again; whether something on the strip has changed */
+  let hits = [], shown = ''; /* the presses since the last frame; which pieces of the storm the strip shows */
+
+  const all = [...links.querySelectorAll('a, .tag')].map((el, i) => ({
+    el, i, rim: mem.rows(DOTS, blood.mochi_size()), gap: 0, words: spell(el),
+    x: 0, y: 0, hw: 0, hh: 0, /* its middle in the window, and half its size */
+    over: el.matches(':hover') && matchMedia('(hover: hover)').matches, hover: 0, glow: 0, /* a pointer is on it; how far it has swelled, 0 to 1; for how long, s */
+    down: 0, held: 0, press: 0, jolt: 0, /* how long a press still lasts, and has lasted, s; how deep it is, 0 to 1; 1 in the first frame of a press */
+    px: 0, py: 0, knocks: [], /* the place that is pointed at or pressed, from its middle; what has yet to reach its rim */
+    ring: false, lit: null, awake: false /* the keyboard's ring; where the light is; whether it moves */
+  }));
+  const rows = mem.rows(all.length, blood.feather_bubble_size()); /* the bubbles as the storm knows them */
+
+  /* The three pieces, each with its face and its back, in the colours for the middle distance, for close by, and for one that is lit. */
+  const cards = sheet(768, 384), card = cards.getContext('2d'), { dark, rasp, pink, cream } = INK;
+  [[[rasp, dark, dark], [pink, rasp, dark]], [[pink, rasp, rasp], [cream, pink, rasp]], [[cream, pink, rasp], [cream, pink, rasp]]].forEach(([petal, plume], row) => {
+    for (let n = 0; n < 6; n++) {
+      const kind = n >> 1, [light, shade, line] = kind ? plume : petal;
+      card.save(); card.setTransform(0.5, 0, 0, 0.5, n * 128, row * 128);
+      card.beginPath(); card.rect(0, 0, 256, 256); card.clip();
+      piece(card, kind, n % 2 ? shade : light, n % 2 ? light : shade, line);
+      card.restore();
+    }
+  });
+
+  /* A copy of the letters of a label, each in a box of its own. What stands before the letters rides with them: the icon, or the tick of "Copied!", which is
+     not an element and takes its place from a variable. */
+  function spell(el) {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walk.nextNode()) if (walk.currentNode.data.trim() && !walk.currentNode.parentElement.closest('.sr-only')) nodes.push(walk.currentNode);
+    return nodes.map((node, n) => {
+      const host = node.parentElement, copy = document.createElement('span'), icon = el.querySelector('svg');
+      const letters = [...node.data].map((c) => {
+        const i = document.createElement('i');
+        i.setAttribute('data-c', c); copy.append(i);
+        return { c, i, x: 0, w: 0, was: '', set(v) { i.style.transform = v; } };
+      });
+      const first = n ? { x: 0, w: 0, was: '', set(v) { host.style.setProperty('--tick', v || 'none'); } } : { x: 0, w: 0, was: '', icon, set(v) { icon.style.transform = v; } };
+      copy.className = 'ride'; copy.setAttribute('aria-hidden', 'true'); host.append(copy);
+      return { node, host, copy, letters, row: [first, ...letters] };
+    });
+  }
+
+  /* Puts each letter of the copy exactly where the label has it. The browser's text ruler knows the places to a fraction of a pixel. Firefox measures with it
+     at a rounded size, not the one it shows, but tells the places in the label itself just as well, which the others round. */
+  function lay(b) {
+    for (const { node, host, letters, row: [first] } of b.words) {
+      const s = getComputedStyle(host), box = host.getBoundingClientRect(), range = document.createRange(), em = parseFloat(s.fontSize);
+      range.selectNodeContents(node);
+      const label = range.getBoundingClientRect(), left = label.left - box.left - parseFloat(s.borderLeftWidth), top = label.top - box.top - parseFloat(s.borderTopWidth);
+      ruler.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+      const long = (text) => ruler.measureText(text).width, fits = Math.abs(label.width - long(node.data)) < 0.02;
+      let before = '', x, r;
+      for (const l of letters) {
+        if (fits) { l.w = long(l.c); x = long(before + l.c) - l.w; } else {
+          range.setStart(node, before.length); range.setEnd(node, before.length + l.c.length); r = range.getBoundingClientRect();
+          l.w = r.width; x = r.left - label.left + 0.001; /* a length a hair too short would be cut off to the next smaller step */
+        }
+        before += l.c;
+        l.i.style.left = left + x + 'px'; l.i.style.top = top + 'px';
+        l.x = label.left + x + l.w / 2 - b.x;
+      }
+      if (first.icon) {
+        first.set('');
+        r = first.icon.getBoundingClientRect();
+        first.w = r.width; first.x = r.left + r.width / 2 - b.x;
+        first.set(first.was);
+      } else { first.w = 0.9 * em; first.x = box.left + 0.45 * em - b.x; }
+    }
+  }
+
+  /* Reads all sizes and places from the page: at the start, at a new window size, and when a bubble has got another size (a late font, larger text). The strip
+     has room around the bubbles for what flies before them, but never beyond the page, or the page would grow with it. v: the storm's view, or null. */
+  function measure(v) {
+    const box = links.getBoundingClientRect(), page = document.body.getBoundingClientRect(), room = 1.7 * all[0].el.getBoundingClientRect().height, k = Math.min(window.devicePixelRatio || 1, 2);
+    const up = (n) => Math.ceil(n * k) / k, down = (n) => Math.floor(n * k) / k;
+    view = v; late = false; stale = true;
+    place.k = k;
+    place.x = up(Math.max(page.left, box.left - room)); place.w = down(Math.min(page.right, box.right + room)) - place.x;
+    place.y = up(Math.max(page.top, box.top - room)); place.h = down(Math.min(page.bottom, box.bottom + room)) - place.y;
+    strip.style.cssText = `left:${place.x - box.left}px;top:${place.y - box.top}px;width:${place.w}px;height:${place.h}px`;
+    strip.width = Math.round(place.w * k); strip.height = Math.round(place.h * k);
+    for (const b of all) {
+      const r = b.el.getBoundingClientRect(), hw = r.width / 2, hh = r.height / 2;
+      b.x = r.left + hw; b.y = r.top + hh;
+      if (hw !== b.hw || hh !== b.hh) {
+        b.hw = hw; b.hh = hh;
+        b.gap = blood.mochi_fill(...b.rim.at, hw, hh);
+        b.skin = ink.createLinearGradient(0, -hh, 0, hh); b.skin.addColorStop(0, '#FFF3E6'); b.skin.addColorStop(1, '#FF9EBB');
+      }
+      lay(b);
+      rows.a.set([b.x - (v ? v.left : 0), b.y - (v ? v.top : 0), hw, hh, 0, 0, 0, b.i % 2 ? -1 : 1], b.i * rows.step);
+    }
+  }
+
+  /* The page has scrolled. The strip and the labels go along by themselves. */
+  function shift(dy) {
+    place.y += dy;
+    for (const b of all) { b.y += dy; rows.a[b.i * rows.step + 1] += dy; }
+  }
+
+  /* A press goes inward where it lands, and the others feel its knock a moment later: the farther away, the later and the weaker. */
+  function press(b, x, y, down) {
+    const h = 2 * b.hh;
+    if (paused()) return;
+    b.px = x; b.py = y; b.down = down; b.held = 0; b.jolt = 1;
+    hits.push({ i: b.i, x: b.x + x, y: b.y + y });
+    b.knocks.push({ wait: 0, x, y, inward: 7 * h, vx: 0, vy: 0.9 * h });
+    for (const o of all) {
+      if (o === b) continue;
+      const dx = o.x - b.x, dy = o.y - b.y, beside = Math.abs(dy) < h / 2, far = Math.max(0, Math.hypot(dx, dy) - (beside ? b.hw + o.hw : h));
+      const much = h * Math.exp(-Math.max(0, far - 0.6 * h) / (4.5 * h)), to = Math.sign(beside ? dx : dy), knock = { wait: 0.03 + far / (32 * h), x: 0, y: 0, inward: 2.6 * much, vx: 0, vy: 0 };
+      if (beside) { knock.x = -to * o.hw; knock.vx = 2.6 * to * much; } else { knock.y = -to * o.hh; knock.vy = 1.6 * to * much; }
+      o.knocks.push(knock);
+    }
+    wake();
+  }
+  /* However short a press was, it lasts 0.09 s. */
+  function release(b) { if (b.down === Infinity) b.down = Math.max(0.001, 0.09 - b.held); }
+
+  /* Where the light is on its way through a bubble, from 0 to 1, or null. It runs through one that is pointed at every 1.65 s, and over the first one every
+     7 s, like shine and glint in the styles. */
+  function light(b, t) {
+    const way = b.glow ? ((b.glow - 0.2) % 1.65) / 1.287 : b.i || b.hover ? -1 : (t % 7 - 4.76) / 1.12;
+    return way > 0 && way < 1 ? 1 - (1 - way) ** 2 : null;
+  }
+  const nextLight = (t) => (11.76 - t % 7) % 7;
+
+  /* dt seconds go by. A bubble sleeps until something points at it, presses it or blows, and again when its rim has come to rest. Gives back the presses
+     that the storm has yet to hear of. */
+  function step(t, dt, gust, hand) {
+    const heard = hits;
+    hits = [];
+    if (late) measure(view);
+    const swell = limit((gust - 1) / 2.8, 0, 1), turns = Math.min(18, Math.max(4, Math.ceil(dt / 0.0021)));
+    for (const b of all) {
+      /* after a copy in the old way the page puts the focus back itself, with the class soft-focus: the ring shows then, and nothing else */
+      const h = 2 * b.hh, ring = b.el.matches(':focus-visible'), led = ring && !b.el.classList.contains('soft-focus'), want = b.over || led ? 1 : 0;
+      b.glow = want ? b.glow + dt : 0;
+      const lit = light(b, t);
+      if (ring !== b.ring || lit !== b.lit) stale = true;
+      b.ring = ring; b.lit = lit;
+      if (!b.awake && (want || b.down || b.knocks.length || swell)) { b.awake = true; b.el.classList.add('riding'); }
+      if (!b.awake) continue;
+      b.hover += (want - b.hover) * Math.min(1, dt * (want ? 11 : 8));
+      if (b.hover < 0.002) b.hover = 0;
+      if (b.over) { b.px = hand.x - b.x; b.py = hand.y - b.y; } else if (led && !b.down) { b.px = 0.55 * b.hw * Math.sin(1.9 * t); b.py = 0; }
+      if (b.down) {
+        b.held += dt; b.down = Math.max(0, b.down - dt);
+        if (!b.down) blood.mochi_knock(...b.rim.at, b.hh, b.px, b.py, -4.5 * h, 0, -1.2 * h);
+      }
+      b.press += ((b.down ? 1 : 0) - b.press) * Math.min(1, 34 * dt);
+      b.knocks = b.knocks.filter((k) => {
+        k.wait -= dt;
+        if (k.wait <= 0) blood.mochi_knock(...b.rim.at, b.hh, k.x, k.y, k.inward, k.vx, k.vy);
+        return k.wait > 0;
+      });
+      blood.mochi_step(...b.rim.at, b.hh, b.gap, b.px, b.py, b.over ? hand.vx : 0, b.over ? hand.vy : 0, b.hover, b.press, swell * (0.8 + 0.4 * Math.sin(9 * t + 1.9 * b.i)), t + b.i, dt / turns, turns);
+      rows.a[b.i * rows.step + 4] = b.hover; rows.a[b.i * rows.step + 5] = b.jolt;
+      b.jolt = 0; stale = true;
+      if (want || b.down || b.knocks.length || swell || b.hover || b.press > 0.002 || !still(b)) ride(b); else sleep(b);
+    }
+    return heard;
+  }
+
+  /* At rest: every dot within a twentieth of a pixel of its place, and slower than a pixel a second. */
+  function still(b) {
+    const { a, step } = b.rim;
+    for (let i = 0; i < a.length; i += step) if (Math.abs(a[i + 4]) > 0.05 || Math.abs(a[i + 5]) > 0.05 || Math.abs(a[i + 6]) > 1 || Math.abs(a[i + 7]) > 1) return false;
+    return true;
+  }
+  /* Puts a bubble exactly in its place. The label shows again instead of its copy. */
+  function sleep(b) {
+    const { a, step } = b.rim;
+    for (let i = 0; i < a.length; i += step) a.fill(0, i + 4, i + 8);
+    for (const { row } of b.words) for (const l of row) put(l, 0, 0, 1, 1);
+    rows.a.fill(0, b.i * rows.step + 4, b.i * rows.step + 6);
+    b.press = 0; b.awake = false; stale = true;
+    b.el.classList.remove('riding');
+  }
+  /* All at rest at once. */
+  function calm() {
+    hits = [];
+    for (const b of all) { b.hover = b.glow = b.down = b.jolt = 0; b.knocks = []; b.lit = null; sleep(b); }
+  }
+
+  /* How far the rim is bent, across and down, at a place so many pixels along it, clockwise from the middle of the upper edge. */
+  function bent(b, along) {
+    const { a, step } = b.rim, f = ((along / b.gap) % DOTS + DOTS) % DOTS, g = f - Math.floor(f), i = Math.floor(f) % DOTS * step, j = (Math.floor(f) + 1) % DOTS * step;
+    return [a[i + 4] * (1 - g) + a[j + 4] * g, a[i + 5] * (1 - g) + a[j + 5] * g];
+  }
+
+  /* The letters ride: each goes along with the rim above and below it and grows or shrinks with the body there. Letters that grow push the others aside. */
+  function ride(b) {
+    const flat = b.hw - b.hh, half = 2 * flat + Math.PI * b.hh;
+    for (const { row } of b.words) {
+      const moves = row.map((l) => {
+        const x = limit(l.x, -flat, flat), [u, v] = bent(b, x), [p, q] = bent(b, half - x), thick = (q - v) / (2 * b.hh);
+        return { l, x: (u + p) / 2, y: (v + q) / 2, wide: 1 + limit(0.8 * thick, -0.24, 0.26), high: 1 + limit(1.3 * thick, -0.4, 0.42) };
+      });
+      let from = -moves.reduce((sum, m) => sum + m.l.w * (m.wide - 1), 0) / 2;
+      for (const m of moves) { const more = m.l.w * (m.wide - 1); put(m.l, m.x + from + more / 2, m.y, m.wide, m.high); from += more; }
+    }
+  }
+  function put(l, x, y, wide, high) {
+    const now = Math.abs(x) + Math.abs(y) < 0.04 && Math.abs(high - 1) < 0.004 ? '' : `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${wide.toFixed(3)}, ${high.toFixed(3)})`;
+    if (now !== l.was) { l.was = now; l.set(now); }
+  }
+
+  /* The rim as one smooth closed line around the bubble's middle. */
+  function outline(b) {
+    const { a, step } = b.rim, path = new Path2D(), dot = (n) => { const i = n % DOTS * step; return [a[i] + a[i + 4], a[i + 1] + a[i + 5]]; };
+    let [x, y] = dot(DOTS - 1), [u, v] = dot(0);
+    path.moveTo((x + u) / 2, (y + v) / 2);
+    for (let n = 1; n <= DOTS; n++) { [x, y] = [u, v]; [u, v] = dot(n); path.quadraticCurveTo(x, y, (x + u) / 2, (y + v) / 2); }
+    path.closePath();
+    return path;
+  }
+
+  /* The storm's pieces before the bubbles, as the numbers where their rows begin. The strip is drawn anew while one flies, and when one has sat down, left
+     or gone behind. */
+  function before({ a, step }) {
+    const list = [];
+    let now = '';
+    for (let i = 0; i < a.length; i += step) if (a[i + 14] > 0.5 && a[i + 2] >= 0) {
+      const sits = a[i + 7] > 0;
+      list.push(i); now += (sits ? i : '') + ',';
+      if (!sits) stale = true;
+    }
+    if (now !== shown) { shown = now; stale = true; }
+    return list;
+  }
+  /* One of them, turned, tilted, lit and drawn out as the graphics card does it with the others. One that sits goes up and down with the rim under it. */
+  function flake(a, i) {
+    const lit = a[i + 15], face = Math.cos(a[i + 4]), big = a[i + 5] * (1 + lit * (0.12 + (a[i + 12] > 0.5 ? 0.22 * Math.sin(a[i + 13]) : 0))), wide = big * Math.max(Math.abs(face), 0.1);
+    const s = Math.sin(a[i + 3]), c = Math.cos(a[i + 3]), v = Math.hypot(a[i + 8], a[i + 9]) + 0.01, u = a[i + 8] / v, w = a[i + 9] / v, long = limit(v / 900 - 0.35, 0, 1.6), { k } = place;
+    const along = (x, y) => { const far = (x * u + y * w) * long; return [k * (x + far * u), k * (y + far * w)]; };
+    const x = a[i] + view.left, y = a[i + 1] + view.top, seat = a[i + 7] > 0 && all[a[i + 13] - 1], [p, q] = seat ? bent(seat, x - seat.x) : [0, 0];
+    const show = (row) => ink.drawImage(cards, (2 * a[i + 6] + (face < 0 ? 1 : 0)) * 128, row * 128, 128, 128, -1, -1, 2, 2);
+    ink.setTransform(...along(wide * c, wide * s), ...along(-big * s, big * c), (x + p - place.x) * k, (y + q - place.y) * k);
+    if (lit < 0.98) show(a[i + 2] < 0.92 ? 0 : 1);
+    if (lit > 0.02) { ink.globalAlpha = Math.min(1, lit); show(2); ink.globalAlpha = 1; }
+  }
+
+  /* Draws the bodies and what is before them, if something on the strip has changed. Over the storm each has a black edge that keeps the feathers away. A white line goes around one
+     that is pointed at; the keyboard's ring stands off by 3 px of black, and where it shows, it is the only one. */
+  function draw(storm) {
+    if (late) measure(view);
+    const near = storm ? before(storm.rows) : [];
+    if (!stale) return;
+    const { k } = place, go = (b) => ink.setTransform(k, 0, 0, k, (b.x - place.x) * k, (b.y - place.y) * k);
+    const line = (path, color, width) => { ink.strokeStyle = color; ink.lineWidth = width; ink.stroke(path); };
+    stale = false;
+    ink.setTransform(1, 0, 0, 1, 0, 0);
+    ink.clearRect(0, 0, strip.width, strip.height);
+    ink.lineJoin = ink.lineCap = 'round';
+    for (const b of all) {
+      b.path = outline(b);
+      if (storm) { go(b); line(b.path, '#000', b.ring ? 16 : 10 + 6 * b.hover); }
+    }
+    for (const b of all) {
+      const h = 2 * b.hh, flat = b.hw - b.hh, low = new Path2D(b.path);
+      go(b);
+      if (b.ring) { line(b.path, '#FFF', 12); line(b.path, '#000', 6); } else if (b.hover) line(b.path, '#FFF', 6 * b.hover);
+      ink.fillStyle = b.skin; ink.fill(b.path);
+      ink.save(); ink.clip(b.path);
+      /* a shade along the lower rim, and the light on its way */
+      low.addPath(b.path, { a: 1, b: 0, c: 0, d: 1, e: 0, f: -0.13 * h });
+      ink.fillStyle = 'rgba(233, 92, 142, .34)'; ink.fill(low, 'evenodd');
+      if (b.lit !== null) {
+        const x = b.hw * (3 * b.lit - 1.5), w = 0.42 * b.hw, g = ink.createLinearGradient(x - w, -0.17 * h, x + w, 0.17 * h);
+        g.addColorStop(0, 'rgba(255, 255, 255, 0)'); g.addColorStop(0.4, 'rgba(255, 255, 255, .75)'); g.addColorStop(0.75, 'rgba(255, 238, 247, .16)'); g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ink.fillStyle = g; ink.fillRect(-1.3 * b.hw, -h, 2.6 * b.hw, 2 * h);
+      }
+      ink.restore();
+      /* the gloss: a stroke and a dot that follow the upper rim */
+      const from = -0.98 * flat, to = Math.max(0.75 * h, 0.5 * flat) - flat, top = (x) => { const [u, v] = bent(b, x); return [x + u, 0.155 * h - b.hh + v]; };
+      ink.beginPath();
+      for (let n = 0; n <= 8; n++) ink.lineTo(...top(from + (to - from) * n / 8));
+      ink.moveTo(...top(to + 0.2 * h)); ink.lineTo(...top(to + 0.21 * h));
+      ink.strokeStyle = 'rgba(255, 255, 255, .95)'; ink.lineWidth = 0.085 * h; ink.stroke();
+    }
+    for (const i of near) flake(storm.rows.a, i);
+  }
+
+  const on = (el, name, fn) => el.addEventListener(name, fn, { signal: off.signal });
+  for (const b of all) {
+    on(b.el, 'pointerover', (e) => { if (e.pointerType !== 'touch') { b.over = true; wake(); } });
+    on(b.el, 'pointerleave', () => { b.over = false; release(b); wake(); });
+    on(b.el, 'pointerdown', (e) => { if (!e.button) press(b, e.clientX - b.x, e.clientY - b.y, Infinity); });
+    on(b.el, 'keydown', (e) => { if (!e.repeat && (e.key === 'Enter' || (e.key === ' ' && b.el.tagName === 'BUTTON'))) press(b, 0, 0, 0.11); });
+    for (const name of ['focus', 'blur', 'keydown']) on(b.el, name, wake);
+  }
+  for (const name of ['pointerup', 'pointercancel']) on(window, name, () => all.forEach(release));
+  const sizes = new ResizeObserver(() => { late = true; wake(); });
+  for (const el of [links, ...all.map((b) => b.el)]) sizes.observe(el);
+  strip.className = 'soft-strip'; strip.setAttribute('aria-hidden', 'true'); links.append(strip);
+
+  return {
+    rows, measure, shift, step, draw, nextLight, calm,
+    /* whether something still moves or has yet to be drawn */
+    awake: () => stale || late || all.some((b) => b.awake || b.lit !== null),
+    /* The end: the page is as if there had been no soft bubbles. The storm still reads the rows; empty ones hold nothing and let go what they held. */
+    stop() {
+      off.abort(); sizes.disconnect(); calm(); strip.remove(); rows.a.fill(0);
+      for (const b of all) for (const w of b.words) w.copy.remove();
+    }
+  };
+}
+
+/* The start, the frames and the end, for the storm and for the soft bubbles. Both begin a second after the page, when the letters of the word have come in;
+   the storm's first picture sets the class storm, the first soft bubbles set the class soft. With the corner button off the storm stands still, the bubbles
+   are the page's own, and no frame is asked for. A visitor who comes back with motion off gets that from the start. All movement goes by the time the
+   browser gives each frame. */
+const root = document.documentElement;
+const paused = () => root.classList.contains('motion-off');
+const gustAt = (t) => 0.7 + 3.1 * Math.max(0, Math.sin(1.02 * t - 0.2)) ** 5;
+
+/* Whatever goes wrong with the storm ends here: the module or the drawing was refused, something in it failed, the graphics card was lost, the pictures
+   came too late. On the event storm-off the page puts one of the four backgrounds in its place. A second call does nothing. */
+function stormOff() { if (root.getAttribute('data-ground') === '5') root.dispatchEvent(new Event('storm-off')); }
+
+async function run() {
+  const canvas = document.querySelector('.storm-flow'), word = document.querySelector('.lockup'), links = document.querySelector('.links'), forced = matchMedia('(forced-colors: active)');
+  /* the pointer: where it is in the window, how fast it moves, and its blast in the frame after a press: 1 on an empty place, half as much on a bubble */
+  const hand = { x: -9999, y: -9999, vx: 0, vy: 0, blast: 0 }, was = { x: -9999, y: -9999 };
+  /* how well the storm's pictures come: the moment since when they are counted, how many there were, and whether they have been late once */
+  const pace = { since: 0, count: 0, late: false };
+  let storm = null, bubbles = null, begun = false, ratio = devicePixelRatio, time = 0, from = null, asked = false, blow = null, top = 0, timer = 0, light = 0, away = document.hidden;
+  addEventListener('pointermove', (e) => { hand.x = e.clientX; hand.y = e.clientY; });
+  const blood = await loadBlood(WASM), mem = memory(blood);
+  /* The word's font is in the page, the labels' is a file of its own that can be slow, or never come. The bubbles are measured anew when it does. */
+  await Promise.race([document.fonts.ready, new Promise((go) => setTimeout(go, 1500))]);
+  if (forced.matches) { stormOff(); return; }
+
+  /* The end of the soft bubbles, whatever went wrong with them: the page has its other buttons back at once. The storm and the bubbles fail each for itself. */
+  function softOff() {
+    const old = bubbles;
+    bubbles = null;
+    root.classList.remove('soft');
+    if (old) old.stop();
+  }
+  function attempt(off, fn) { try { fn(); } catch (e) { off(); } }
+  const guarded = (fn) => (...a) => attempt(() => { stormOff(); softOff(); }, () => fn(...a));
+  function wake() { if (!asked) { asked = true; requestAnimationFrame(guarded(frame)); } }
+
+  function begin(now) {
+    begun = true;
+    /* a tab can wait long for its first look, and the colours be forced meanwhile */
+    if (forced.matches) { stormOff(); return; }
+    top = word.getBoundingClientRect().top;
+    attempt(softOff, () => { bubbles = makeBubbles({ blood, mem, links, wake }); });
+    if (root.getAttribute('data-ground') === '5') attempt(stormOff, () => { storm = makeStorm({ blood, mem, canvas, bubbles: bubbles && bubbles.rows }); });
+    /* the class comes first: it takes the lift of a label back that is pointed at, and the letters are measured where they stand then */
+    if (bubbles) attempt(softOff, () => { root.classList.add('soft'); bubbles.measure(storm && storm.view); });
+    if (storm) attempt(stormOff, () => {
+      if (paused()) still(); else storm.draw(0, gustAt(0));
+      root.classList.add('storm');
+      pace.since = now + 1000;
+    });
+  }
+
+  function frame(now) {
+    asked = false;
+    clearTimeout(light);
+    if (!begun) {
+      if (now < 1000 && !paused()) { wake(); return; }
+      begin(now);
+    }
+    /* the window has come to a screen with other pixels, of which not every browser tells */
+    if (devicePixelRatio !== ratio) fit();
+    if (paused()) { from = null; return; }
+    /* it goes on where it stood, and the way the pointer has made meanwhile does not count */
+    if (from === null) { from = now - time * 1000; was.x = hand.x; was.y = hand.y; countFrom(now); }
+    const t = (now - from) / 1000, passed = t - time, dt = Math.min(1 / 30, passed);
+    if (dt > 0) {
+      time = t;
+      if (away) { away = document.hidden; countFrom(now); } else if (passed > 1) pace.since += passed * 1000 - 250;
+      if (storm && !keepsUp(now)) stormOff();
+      if (was.x > -9000) {
+        hand.vx += (limit((hand.x - was.x) / passed, -2600, 2600) - hand.vx) * 0.5;
+        hand.vy += (limit((hand.y - was.y) / passed, -2600, 2600) - hand.vy) * 0.5;
+      }
+      was.x = hand.x; was.y = hand.y;
+      let hits = [];
+      if (bubbles) attempt(softOff, () => { hits = bubbles.step(t, dt, storm ? gustAt(t) : 0, hand); });
+      if (storm) attempt(stormOff, () => {
+        for (const { i, x, y } of hits) { storm.burst(i, x, y, 34); blow = { x, y, blast: 0.5 }; }
+        storm.step(t, dt, gustAt(t), blow ? { ...hand, ...blow } : hand);
+        storm.draw(t, gustAt(t));
+      });
+      blow = null;
+    }
+    if (bubbles) attempt(softOff, () => bubbles.draw(storm));
+    /* the storm goes on and on; without it the bubbles sleep when nothing touches them, until the light passes over the first of them */
+    if (storm || (bubbles && bubbles.awake())) wake();
+    else if (bubbles) { hand.vx = hand.vy = 0; light = setTimeout(wake, bubbles.nextLight(t) * 1000 + 20); }
+  }
+
+  /* The pictures are counted in stretches of three seconds, beginning one second after the first. Fewer than 24 a second are too few: the first time half
+     the storm goes, the second time all of it. A gap of more than a second counts as a quarter of one: a single one is a computer that slept, only one after
+     the other is a computer that cannot keep up. After a pause a new stretch begins, and when the tab was hidden (away): some browsers send such a tab a
+     picture now and then. */
+  function countFrom(now) { pace.since = Math.max(pace.since, now); pace.count = 0; }
+  function keepsUp(now) {
+    if (now > pace.since) pace.count++;
+    if (now - pace.since < 3000) return true;
+    const enough = pace.count >= 72;
+    countFrom(now);
+    if (enough) return true;
+    if (pace.late) return false;
+    pace.late = true;
+    storm.thin();
+    return true;
+  }
+
+  /* A storm that has not blown yet and shall stand still: two and a half seconds of wind, then one picture. */
+  function still() {
+    for (let i = 1; i <= 150; i++) storm.step(time + i / 60, 1 / 60, gustAt(time + i / 60), hand);
+    time += 2.5;
+    storm.draw(time, gustAt(time));
+  }
+
+  /* The word has moved in the window: the page was scrolled. */
+  function follow() {
+    const now = word.getBoundingClientRect().top, by = now - top;
+    if (!begun || !by) return;
+    top = now;
+    if (bubbles) bubbles.shift(by);
+    if (storm) attempt(stormOff, () => { storm.shift(by); if (paused()) storm.draw(time, gustAt(time)); });
+  }
+
+  /* The window has got another size, or a screen with other pixels: a storm that fits it. On a phone the browser's bar only comes and goes; then the storm
+     goes on as it is. */
+  function fit() {
+    const r = canvas.getBoundingClientRect(), anew = storm && (devicePixelRatio !== ratio || Math.abs(r.width - storm.view.w) >= 1 || Math.abs(r.height - storm.view.h) >= 1);
+    ratio = devicePixelRatio;
+    if (anew) attempt(stormOff, () => storm.resize()); else follow();
+    top = word.getBoundingClientRect().top;
+    if (bubbles) attempt(softOff, () => bubbles.measure(storm && storm.view));
+    /* only now, so that what it blows onto the bubbles finds them where they are */
+    if (storm && anew && paused()) attempt(stormOff, still);
+    wake();
+  }
+
+  addEventListener('pointerdown', (e) => { if (!paused() && !(e.target.closest && e.target.closest('a, button'))) blow = { x: e.clientX, y: e.clientY, blast: 1 }; });
+  addEventListener('scroll', guarded(follow), { passive: true });
+  addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(guarded(fit), 150); });
+  canvas.addEventListener('webglcontextlost', stormOff);
+  document.addEventListener('visibilitychange', () => { away = true; });
+  /* where the visitor's system forces its colours, the page is the one without all this */
+  forced.addEventListener('change', () => { if (forced.matches) { stormOff(); softOff(); } });
+  root.addEventListener('storm-off', () => {
+    const old = storm;
+    storm = null;
+    root.classList.remove('storm');
+    if (old) old.stop();
+    if (bubbles) attempt(softOff, () => bubbles.measure(null));
+  });
+  /* motion off: the bubbles are at rest at once, without waiting for a frame */
+  new MutationObserver(() => { if (bubbles && paused()) bubbles.calm(); wake(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+  wake();
+}
+run().catch(stormOff);
 </script>
 </body>
 </html>
